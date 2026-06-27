@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymPro - Workout Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background: #0f0f0f; color: #fff; }
+    .topbar { background: #1a1a1a; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ff6400; }
+    .topbar h1 { color: #ff6400; font-size: 22px; }
+    .topbar .user { display: flex; align-items: center; gap: 12px; }
+    .topbar img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #ff6400; }
+    .btn-logout { background: #333; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+    .btn-logout:hover { background: #ff6400; }
+    .nav { background: #1a1a1a; padding: 0 24px; display: flex; gap: 4px; border-bottom: 1px solid #222; overflow-x: auto; }
+    .nav a { color: #888; text-decoration: none; padding: 14px 16px; font-size: 14px; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .nav a:hover, .nav a.active { color: #ff6400; border-bottom-color: #ff6400; }
+
+    .tabs { display: flex; background: #1a1a1a; border-bottom: 1px solid #222; }
+    .tab { flex: 1; padding: 14px; text-align: center; cursor: pointer; color: #888; font-size: 14px; font-weight: bold; border-bottom: 3px solid transparent; }
+    .tab.active { color: #ff6400; border-bottom-color: #ff6400; }
+
+    .main { padding: 0; max-width: 100%; }
+
+    /* TODAY TAB */
+    .today-section { padding: 20px; }
+    .date-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .date-nav h2 { font-size: 16px; color: #ff6400; }
+    .date-nav button { background: #2a2a2a; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+    .date-nav button:hover { background: #ff6400; }
+
+    .workout-card { background: #1a1a1a; border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+    .workout-card-header { padding: 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #222; }
+    .workout-card-header h3 { color: #ff6400; font-size: 16px; }
+    .workout-card-header .muscle { color: #888; font-size: 12px; margin-top: 2px; }
+    .btn-add-set { background: none; color: #ff6400; border: 1px solid #ff6400; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .sets-table { width: 100%; }
+    .sets-table th { color: #555; font-size: 12px; padding: 8px 16px; text-align: center; }
+    .sets-table td { padding: 8px 16px; text-align: center; }
+    .set-num { color: #888; font-size: 13px; }
+    .set-input { background: #2a2a2a; border: 1px solid #333; border-radius: 6px; color: #fff; font-size: 14px; text-align: center; width: 70px; padding: 6px; outline: none; }
+    .set-input:focus { border-color: #ff6400; }
+    .btn-done-set { background: #1a3a1a; color: #4caf50; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .btn-done-set.completed { background: #4caf50; color: #fff; }
+    .btn-del-set { background: none; color: #555; border: none; cursor: pointer; font-size: 16px; padding: 4px; }
+    .btn-del-set:hover { color: #f44336; }
+    .pr-tag { background: #3a2a1a; color: #ff9800; padding: 2px 6px; border-radius: 8px; font-size: 10px; margin-left: 4px; }
+
+    .empty-today { text-align: center; padding: 60px 20px; color: #555; }
+    .empty-today .icon { font-size: 48px; margin-bottom: 16px; }
+    .empty-today p { font-size: 16px; margin-bottom: 20px; }
+
+    .btn-start { background: #ff6400; color: #fff; border: none; padding: 14px 28px; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: bold; }
+    .btn-start:hover { background: #e05500; }
+    .btn-copy { background: #2a2a2a; color: #ccc; border: none; padding: 14px 28px; border-radius: 10px; cursor: pointer; font-size: 15px; margin-top: 10px; display: block; width: 100%; max-width: 280px; margin: 10px auto 0; }
+
+    /* EXERCISES TAB */
+    .exercises-section { padding: 20px; }
+    .search-box { width: 100%; padding: 12px 16px; background: #2a2a2a; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; margin-bottom: 16px; }
+    .search-box:focus { border-color: #ff6400; }
+    .muscle-group-list { display: flex; flex-direction: column; gap: 2px; }
+    .muscle-group-item { background: #1a1a1a; padding: 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; margin-bottom: 4px; }
+    .muscle-group-item:hover { background: #2a2a2a; }
+    .muscle-group-item h3 { color: #fff; font-size: 15px; }
+    .muscle-group-item span { color: #888; font-size: 13px; }
+    .exercise-list-view { display: none; }
+    .exercise-item-row { background: #1a1a1a; padding: 14px 16px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .exercise-item-row h4 { color: #fff; font-size: 14px; }
+    .exercise-item-row p { color: #888; font-size: 12px; }
+    .btn-add-exercise { background: #ff6400; color: #fff; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .back-btn { background: #2a2a2a; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; margin-bottom: 16px; font-size: 14px; }
+
+    /* HISTORY TAB */
+    .history-section { padding: 20px; }
+    .history-day { background: #1a1a1a; border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+    .history-day-header { padding: 14px 16px; border-bottom: 1px solid #222; display: flex; justify-content: space-between; }
+    .history-day-header h3 { color: #ff6400; font-size: 15px; }
+    .history-day-header span { color: #888; font-size: 13px; }
+    .history-exercise { padding: 10px 16px; border-bottom: 1px solid #1a1a1a; }
+    .history-exercise h4 { color: #fff; font-size: 14px; margin-bottom: 4px; }
+    .history-exercise p { color: #888; font-size: 12px; }
+
+    /* GRAPH TAB */
+    .graph-section { padding: 20px; }
+
+    /* ADD EXERCISE MODAL */
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 999; justify-content: center; align-items: center; padding: 20px; }
+    .modal.open { display: flex; }
+    .modal-box { background: #1a1a1a; border-radius: 16px; padding: 24px; width: 100%; max-width: 440px; }
+    .modal-box h2 { color: #ff6400; margin-bottom: 20px; }
+    .form-group { margin-bottom: 14px; }
+    label { color: #ccc; display: block; margin-bottom: 6px; font-size: 14px; }
+    input[type=text], select { width: 100%; padding: 10px 14px; background: #2a2a2a; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
+    input[type=text]:focus, select:focus { border-color: #ff6400; }
+    .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+    .btn-save { flex: 1; padding: 12px; background: #ff6400; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .btn-cancel { flex: 1; padding: 12px; background: #333; color: #fff; border: none; border-radius: 8px; font-size: 15px; cursor: pointer; }
+
+    .fab { position: fixed; bottom: 24px; right: 24px; width: 56px; height: 56px; background: #ff6400; border-radius: 50%; border: none; color: #fff; font-size: 28px; cursor: pointer; box-shadow: 0 4px 20px rgba(255,100,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 100; }
+    .fab:hover { background: #e05500; }
+
+    .points-toast { position: fixed; bottom: 90px; right: 24px; background: #ff6400; color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 14px; font-weight: bold; display: none; z-index: 200; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>💪 GymPro</h1>
+    <div class="user">
+      <img id="user-photo" src="https://www.google.com/favicon.ico" />
+      <span id="user-name">Member</span>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <a href="/member/dashboard.html">🏠 Home</a>
+    <a href="/member/workout.html" class="active">💪 Workouts</a>
+    <a href="/member/progress.html">📊 Progress</a>
+    <a href="/member/leaderboard.html">🏆 Leaderboard</a>
+    <a href="/member/profile.html">👤 Profile</a>
+  </div>
+
+  <!-- Workout Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('today', this)">📅 Today</div>
+    <div class="tab" onclick="switchTab('exercises', this)">🏋️ Exercises</div>
+    <div class="tab" onclick="switchTab('history', this)">📋 History</div>
+    <div class="tab" onclick="switchTab('graph', this)">📊 Graph</div>
+  </div>
+
+  <div class="main">
+
+    <!-- TODAY -->
+    <div id="tab-today" class="today-section">
+      <div class="date-nav">
+        <button onclick="changeDate(-1)">← Prev</button>
+        <h2 id="current-date"></h2>
+        <button onclick="changeDate(1)">Next →</button>
+      </div>
+      <div id="today-workouts"></div>
+      <div id="empty-today" class="empty-today">
+        <div class="icon">🏋️</div>
+        <p>Workout Log Empty</p>
+        <button class="btn-start" onclick="openExercisePicker()">+ Start New Workout</button>
+        <button class="btn-copy" onclick="copyPrevious()">📋 Copy Previous Workout</button>
+      </div>
+    </div>
+
+    <!-- EXERCISES -->
+    <div id="tab-exercises" class="exercises-section" style="display:none;">
+      <input class="search-box" type="text" id="exercise-search" placeholder="🔍 Search exercises..." oninput="searchExercises()" />
+      <div id="muscle-groups-view">
+        <div class="muscle-group-list" id="muscle-group-list"></div>
+      </div>
+      <div id="exercise-list-view" class="exercise-list-view">
+        <button class="back-btn" onclick="backToMuscles()">← Back</button>
+        <h3 id="selected-muscle" style="color:#ff6400; margin-bottom:16px;"></h3>
+        <div id="exercise-items"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div id="tab-history" class="history-section" style="display:none;">
+      <div id="history-list"></div>
+    </div>
+
+    <!-- GRAPH -->
+    <div id="tab-graph" class="graph-section" style="display:none;">
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+      <div style="background:#1a1a1a; border-radius:12px; padding:20px; margin-bottom:20px;">
+        <h3 style="color:#ff6400; margin-bottom:16px;">📈 Weekly Volume</h3>
+        <canvas id="volume-chart" height="120"></canvas>
+      </div>
+      <div style="background:#1a1a1a; border-radius:12px; padding:20px;">
+        <h3 style="color:#ff6400; margin-bottom:16px;">💪 Muscle Groups</h3>
+        <canvas id="muscle-chart" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" onclick="openExercisePicker()" title="Add Exercise">+</button>
+
+  <!-- Points Toast -->
+  <div class="points-toast" id="points-toast">🏆 +5 Points Earned!</div>
+
+  <!-- Add Custom Exercise Modal -->
+  <div class="modal" id="custom-modal">
+    <div class="modal-box">
+      <h2>➕ Add Custom Exercise</h2>
+      <div class="form-group">
+        <label>Exercise Name</label>
+        <input type="text" id="custom-ex-name" placeholder="e.g. Romanian Deadlift" />
+      </div>
+      <div class="form-group">
+        <label>Muscle Group</label>
+        <select id="custom-ex-muscle">
+          <option>Chest</option><option>Back</option><option>Legs</option>
+          <option>Shoulders</option><option>Biceps</option><option>Triceps</option>
+          <option>Core</option><option>Cardio</option><option>Full Body</option>
+        </select>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="closeCustomModal()">Cancel</button>
+        <button class="btn-save" onclick="saveCustomExercise()">Save Exercise</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getDatabase, ref, push, onValue, remove, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoCdxpEwlCwvTfK1bmkPBp3pjM4ZJzWWk",
+      authDomain: "gym-management-d24d3.firebaseapp.com",
+      databaseURL: "https://gym-management-d24d3-default-rtdb.firebaseio.com",
+      projectId: "gym-management-d24d3",
+      storageBucket: "gym-management-d24d3.firebasestorage.app",
+      messagingSenderId: "337457559556",
+      appId: "1:337457559556:web:81992405b44fe9a7245d51"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const member = JSON.parse(localStorage.getItem('gymMember'));
+    if (!member) window.location.href = '/member/login.html';
+
+    document.getElementById('user-name').textContent = member.googleName || member.name;
+    if (member.googlePhoto) document.getElementById('user-photo').src = member.googlePhoto;
+
+    let currentDate = new Date().toISOString().split('T')[0];
+    let allWorkouts = [];
+    let customExercises = [];
+    let prMap = {};
+
+    // Default exercises by muscle group
+    const defaultExercises = {
+      'Chest': ['Bench Press', 'Incline Bench Press', 'Decline Bench Press', 'Push Ups', 'Chest Fly', 'Cable Crossover'],
+      'Back': ['Deadlift', 'Pull Ups', 'Bent Over Row', 'Lat Pulldown', 'Seated Row', 'T-Bar Row'],
+      'Legs': ['Squat', 'Leg Press', 'Lunges', 'Leg Extension', 'Leg Curl', 'Calf Raises', 'Romanian Deadlift'],
+      'Shoulders': ['Shoulder Press', 'Lateral Raises', 'Front Raises', 'Arnold Press', 'Rear Delt Fly', 'Shrugs'],
+      'Biceps': ['Bicep Curl', 'Hammer Curl', 'Preacher Curl', 'Concentration Curl', 'Cable Curl'],
+      'Triceps': ['Tricep Dips', 'Skull Crushers', 'Tricep Pushdown', 'Close Grip Bench', 'Overhead Extension'],
+      'Core': ['Plank', 'Crunches', 'Leg Raises', 'Russian Twist', 'Cable Crunch', 'Ab Wheel'],
+      'Cardio': ['Treadmill', 'Cycling', 'Rowing Machine', 'Jump Rope', 'Stair Climber', 'Elliptical'],
+      'Full Body': ['Burpees', 'Clean and Jerk', 'Snatch', 'Kettlebell Swing', 'Box Jumps']
+    };
+
+    // Load all workouts
+    onValue(ref(db, 'workouts'), (snapshot) => {
+      allWorkouts = [];
+      prMap = {};
+      if (snapshot.exists()) {
+        snapshot.forEach(child => {
+          const w = child.val();
+          if (w.memberId === member.id) {
+            allWorkouts.push({ id: child.key, ...w });
+            // Track PRs
+            const vol = w.sets * w.reps * w.weight;
+            if (!prMap[w.exercise] || vol > prMap[w.exercise].volume) {
+              prMap[w.exercise] = { volume: vol, weight: w.weight, reps: w.reps };
+            }
+          }
+        });
+      }
+      renderToday();
+      renderHistory();
+      renderGraphs();
+    });
+
+    // Load custom exercises
+    onValue(ref(db, 'customExercises'), (snapshot) => {
+      customExercises = [];
+      if (snapshot.exists()) {
+        snapshot.forEach(child => {
+          const e = child.val();
+          if (e.memberId === member.id) customExercises.push({ id: child.key, ...e });
+        });
+      }
+      renderMuscleGroups();
+    });
+
+    function formatDate(dateStr) {
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    }
+
+    document.getElementById('current-date').textContent = formatDate(currentDate);
+
+    window.changeDate = function(dir) {
+      const d = new Date(currentDate);
+      d.setDate(d.getDate() + dir);
+      currentDate = d.toISOString().split('T')[0];
+      document.getElementById('current-date').textContent = formatDate(currentDate);
+      renderToday();
+    }
+
+    function renderToday() {
+      const todayWorkouts = allWorkouts.filter(w => w.date === currentDate);
+      const container = document.getElementById('today-workouts');
+      const empty = document.getElementById('empty-today');
+
+      if (todayWorkouts.length === 0) {
+        container.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+
+      // Group by exercise
+      const grouped = {};
+      todayWorkouts.forEach(w => {
+        if (!grouped[w.exercise]) grouped[w.exercise] = { muscle: w.muscleGroup, sets: [] };
+        grouped[w.exercise].sets.push(w);
+      });
+
+      container.innerHTML = Object.entries(grouped).map(([exercise, data]) => `
+        <div class="workout-card">
+          <div class="workout-card-header">
+            <div>
+              <h3>${exercise}</h3>
+              <div class="muscle">${data.muscle}</div>
+            </div>
+            <button class="btn-add-set" onclick="addSet('${exercise}', '${data.muscle}')">+ Add Set</button>
+          </div>
+          <table class="sets-table">
+            <thead><tr>
+              <th>Set</th><th>Previous</th><th>kg</th><th>Reps</th><th>✓</th><th></th>
+            </tr></thead>
+            <tbody>
+              ${data.sets.map((s, i) => {
+                const isPR = prMap[exercise] && s.weight >= prMap[exercise].weight;
+                return `<tr>
+                  <td class="set-num">${i + 1}</td>
+                  <td style="color:#555; font-size:12px;">${prMap[exercise] ? prMap[exercise].weight + 'kg x' + prMap[exercise].reps : '-'}</td>
+                  <td><input class="set-input" type="number" value="${s.weight}" onchange="updateSet('${s.id}', 'weight', this.value)" /></td>
+                  <td><input class="set-input" type="number" value="${s.reps}" onchange="updateSet('${s.id}', 'reps', this.value)" /></td>
+                  <td><button class="btn-done-set ${s.completed ? 'completed' : ''}" onclick="toggleSet('${s.id}', ${!s.completed})">✓</button></td>
+                  <td><button class="btn-del-set" onclick="deleteSet('${s.id}')">🗑</button></td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `).join('') + `<button class="btn-start" style="width:100%; margin-top:8px;" onclick="openExercisePicker()">+ Add Exercise</button>`;
+    }
+
+    window.addSet = async function(exercise, muscle) {
+      await push(ref(db, 'workouts'), {
+        memberId: member.id, memberName: member.name,
+        exercise, muscleGroup: muscle,
+        sets: 1, reps: 10, weight: 0,
+        date: currentDate, completed: false,
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    window.updateSet = async function(id, field, value) {
+      const { update } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js");
+      await update(ref(db, 'workouts/' + id), { [field]: parseFloat(value) });
+    }
+
+    window.toggleSet = async function(id, completed) {
+      const { update } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js");
+      await update(ref(db, 'workouts/' + id), { completed });
+      if (completed) {
+        await push(ref(db, 'points'), {
+          memberId: member.id, memberName: member.name,
+          points: 5, reason: 'Set Completed', date: currentDate
+        });
+        showToast();
+      }
+    }
+
+    window.deleteSet = async function(id) {
+      await remove(ref(db, 'workouts/' + id));
+    }
+
+    window.copyPrevious = function() {
+      const dates = [...new Set(allWorkouts.map(w => w.date))].sort().reverse();
+      const prevDate = dates.find(d => d < currentDate);
+      if (!prevDate) { alert('No previous workout found!'); return; }
+      const prevWorkouts = allWorkouts.filter(w => w.date === prevDate);
+      prevWorkouts.forEach(async w => {
+        await push(ref(db, 'workouts'), {
+          ...w, date: currentDate, completed: false,
+          timestamp: new Date().toISOString()
+        });
+      });
+    }
+
+    // EXERCISES TAB
+    function renderMuscleGroups() {
+      const allGroups = { ...defaultExercises };
+      customExercises.forEach(e => {
+        if (!allGroups[e.muscle]) allGroups[e.muscle] = [];
+        if (!allGroups[e.muscle].includes(e.name)) allGroups[e.muscle].push(e.name);
+      });
+
+      document.getElementById('muscle-group-list').innerHTML = Object.entries(allGroups).map(([muscle, exercises]) => `
+        <div class="muscle-group-item" onclick="showMuscleExercises('${muscle}')">
+          <h3>${muscle}</h3>
+          <span>${exercises.length} exercises ›</span>
+        </div>
+      `).join('') + `
+        <div class="muscle-group-item" onclick="openCustomModal()" style="border: 1px dashed #ff6400;">
+          <h3 style="color:#ff6400;">+ Add Custom Exercise</h3>
+          <span>Create your own ›</span>
+        </div>`;
+    }
+
+    window.showMuscleExercises = function(muscle) {
+      document.getElementById('muscle-groups-view').style.display = 'none';
+      document.getElementById('exercise-list-view').style.display = 'block';
+      document.getElementById('selected-muscle').textContent = muscle;
+
+      const allGroups = { ...defaultExercises };
+      customExercises.forEach(e => {
+        if (!allGroups[e.muscle]) allGroups[e.muscle] = [];
+        if (!allGroups[e.muscle].includes(e.name)) allGroups[e.muscle].push(e.name);
+      });
+
+      const exercises = allGroups[muscle] || [];
+      document.getElementById('exercise-items').innerHTML = exercises.map(ex => `
+        <div class="exercise-item-row">
+          <div>
+            <h4>${ex}</h4>
+            <p>${muscle} • ${allWorkouts.filter(w => w.exercise === ex).length} logged</p>
+          </div>
+          <button class="btn-add-exercise" onclick="addExerciseToToday('${ex}', '${muscle}')">+ Add</button>
+        </div>
+      `).join('');
+    }
+
+    window.backToMuscles = function() {
+      document.getElementById('muscle-groups-view').style.display = 'block';
+      document.getElementById('exercise-list-view').style.display = 'none';
+    }
+
+    window.addExerciseToToday = async function(exercise, muscle) {
+      await push(ref(db, 'workouts'), {
+        memberId: member.id, memberName: member.name,
+        exercise, muscleGroup: muscle,
+        sets: 1, reps: 10, weight: 0,
+        date: currentDate, completed: false,
+        timestamp: new Date().toISOString()
+      });
+      switchTabByName('today');
+    }
+
+    window.openExercisePicker = function() {
+      switchTabByName('exercises');
+    }
+
+    window.searchExercises = function() {
+      const query = document.getElementById('exercise-search').value.toLowerCase();
+      if (!query) { renderMuscleGroups(); return; }
+
+      const allGroups = { ...defaultExercises };
+      customExercises.forEach(e => {
+        if (!allGroups[e.muscle]) allGroups[e.muscle] = [];
+        if (!allGroups[e.muscle].includes(e.name)) allGroups[e.muscle].push(e.name);
+      });
+
+      let results = [];
+      Object.entries(allGroups).forEach(([muscle, exercises]) => {
+        exercises.filter(ex => ex.toLowerCase().includes(query)).forEach(ex => {
+          results.push({ name: ex, muscle });
+        });
+      });
+
+      document.getElementById('muscle-groups-view').style.display = 'block';
+      document.getElementById('exercise-list-view').style.display = 'none';
+      document.getElementById('muscle-group-list').innerHTML = results.map(r => `
+        <div class="exercise-item-row" style="background:#1a1a1a; border-radius:8px; padding:14px 16px; margin-bottom:4px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h4 style="color:#fff;">${r.name}</h4>
+            <p style="color:#888; font-size:12px;">${r.muscle}</p>
+          </div>
+          <button class="btn-add-exercise" onclick="addExerciseToToday('${r.name}', '${r.muscle}')">+ Add</button>
+        </div>
+      `).join('') || '<p style="color:#555; text-align:center; padding:20px;">No exercises found!</p>';
+    }
+
+    // HISTORY TAB
+    function renderHistory() {
+      const grouped = {};
+      allWorkouts.forEach(w => {
+        if (!grouped[w.date]) grouped[w.date] = {};
+        if (!grouped[w.date][w.exercise]) grouped[w.date][w.exercise] = [];
+        grouped[w.date][w.exercise].push(w);
+      });
+
+      const sorted = Object.entries(grouped).sort((a, b) => new Date(b[0]) - new Date(a[0]));
+      const container = document.getElementById('history-list');
+
+      if (sorted.length === 0) {
+        container.innerHTML = '<p style="color:#555; text-align:center; padding:40px;">No workout history yet!</p>';
+        return;
+      }
+
+      container.innerHTML = sorted.map(([date, exercises]) => `
+        <div class="history-day">
+          <div class="history-day-header">
+            <h3>${formatDate(date)}</h3>
+            <span>${Object.keys(exercises).length} exercises</span>
+          </div>
+          ${Object.entries(exercises).map(([exercise, sets]) => `
+            <div class="history-exercise">
+              <h4>${exercise}</h4>
+              <p>${sets.map(s => `${s.sets}x${s.reps} @ ${s.weight}kg`).join(' • ')}</p>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    // GRAPH TAB
+    function renderGraphs() {
+      const weeklyVolume = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
+      const muscleCount = {};
+
+      allWorkouts.forEach(w => {
+        const day = new Date(w.date).toLocaleString('default', { weekday: 'short' });
+        if (weeklyVolume[day] !== undefined) weeklyVolume[day] += (w.sets * w.reps * w.weight) || 0;
+        muscleCount[w.muscleGroup] = (muscleCount[w.muscleGroup] || 0) + 1;
+      });
+
+      setTimeout(() => {
+        const vCanvas = document.getElementById('volume-chart');
+        const mCanvas = document.getElementById('muscle-chart');
+        if (vCanvas && !vCanvas.chart) {
+          vCanvas.chart = new Chart(vCanvas, {
+            type: 'bar',
+            data: {
+              labels: Object.keys(weeklyVolume),
+              datasets: [{ data: Object.values(weeklyVolume), backgroundColor: '#ff6400', borderRadius: 6 }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#888' }, grid: { color: '#222' } }, x: { ticks: { color: '#888' }, grid: { display: false } } } }
+          });
+        }
+        if (mCanvas && Object.keys(muscleCount).length > 0 && !mCanvas.chart) {
+          mCanvas.chart = new Chart(mCanvas, {
+            type: 'doughnut',
+            data: {
+              labels: Object.keys(muscleCount),
+              datasets: [{ data: Object.values(muscleCount), backgroundColor: ['#ff6400','#ff9a00','#ffd700','#4caf50','#2196f3','#9c27b0','#f44336','#00bcd4','#ff5722'] }]
+            },
+            options: { plugins: { legend: { position: 'bottom', labels: { color: '#888', padding: 12 } } } }
+          });
+        }
+      }, 100);
+    }
+
+    // Custom Exercise
+    window.openCustomModal = function() { document.getElementById('custom-modal').classList.add('open'); }
+    window.closeCustomModal = function() { document.getElementById('custom-modal').classList.remove('open'); }
+    window.saveCustomExercise = async function() {
+      const name = document.getElementById('custom-ex-name').value.trim();
+      const muscle = document.getElementById('custom-ex-muscle').value;
+      if (!name) { alert('Please enter exercise name!'); return; }
+      await push(ref(db, 'customExercises'), { memberId: member.id, name, muscle, createdAt: new Date().toISOString() });
+      closeCustomModal();
+      document.getElementById('custom-ex-name').value = '';
+    }
+
+    // Tab switching
+    window.switchTab = function(tab, el) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      switchTabByName(tab);
+    }
+
+    function switchTabByName(tab) {
+      ['today', 'exercises', 'history', 'graph'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
+      });
+      document.querySelectorAll('.tab').forEach((t, i) => {
+        const tabs = ['today', 'exercises', 'history', 'graph'];
+        t.classList.toggle('active', tabs[i] === tab);
+      });
+    }
+
+    function showToast() {
+      const toast = document.getElementById('points-toast');
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 2000);
+    }
+
+    window.logout = async function() {
+      localStorage.removeItem('gymMember');
+      await signOut(auth);
+      window.location.href = '/member/login.html';
+    }
+  </script>
+</body>
+</html>

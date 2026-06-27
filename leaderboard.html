@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymPro - Leaderboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background: #0f0f0f; color: #fff; }
+    .topbar { background: #1a1a1a; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ff6400; }
+    .topbar h1 { color: #ff6400; font-size: 22px; }
+    .topbar .user { display: flex; align-items: center; gap: 12px; }
+    .topbar img { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #ff6400; }
+    .btn-logout { background: #333; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+    .btn-logout:hover { background: #ff6400; }
+    .nav { background: #1a1a1a; padding: 0 24px; display: flex; gap: 4px; border-bottom: 1px solid #222; }
+    .nav a { color: #888; text-decoration: none; padding: 14px 16px; font-size: 14px; border-bottom: 3px solid transparent; }
+    .nav a:hover, .nav a.active { color: #ff6400; border-bottom-color: #ff6400; }
+    .main { padding: 30px 24px; max-width: 900px; margin: 0 auto; }
+
+    .tabs { display: flex; gap: 10px; margin-bottom: 24px; }
+    .tab { padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; border: 2px solid #333; color: #888; background: none; }
+    .tab.active { background: #ff6400; color: #fff; border-color: #ff6400; }
+
+    .top3 { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin-bottom: 30px; }
+    .top3-card { background: #1a1a1a; border-radius: 12px; padding: 20px 16px; text-align: center; width: 130px; }
+    .top3-card.first { border-top: 4px solid #ffd700; transform: scale(1.08); }
+    .top3-card.second { border-top: 4px solid #c0c0c0; }
+    .top3-card.third { border-top: 4px solid #cd7f32; }
+    .top3-card .medal { font-size: 28px; margin-bottom: 8px; }
+    .top3-card .name { color: #fff; font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+    .top3-card .pts { color: #ff6400; font-size: 13px; font-weight: bold; }
+    .top3-card.me { box-shadow: 0 0 20px rgba(255,100,0,0.4); }
+
+    .section { background: #1a1a1a; border-radius: 12px; padding: 24px; }
+    .section h2 { font-size: 16px; color: #ff6400; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; color: #888; font-size: 13px; padding: 10px; border-bottom: 1px solid #333; }
+    td { padding: 12px 10px; color: #ccc; font-size: 14px; border-bottom: 1px solid #222; }
+    tr.me { background: rgba(255,100,0,0.1); }
+    tr.me td { color: #ff6400; font-weight: bold; }
+    .rank { font-weight: bold; font-size: 16px; }
+    .rank-1 { color: #ffd700; }
+    .rank-2 { color: #c0c0c0; }
+    .rank-3 { color: #cd7f32; }
+    .level-badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    .level-Beginner { background: #1a2a3a; color: #64b5f6; }
+    .level-Warrior { background: #1a3a1a; color: #4caf50; }
+    .level-Champion { background: #3a2a1a; color: #ff9800; }
+    .level-Legend { background: #3a1a3a; color: #e040fb; }
+    .my-rank-card { background: rgba(255,100,0,0.1); border: 1px solid #ff6400; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+    .my-rank-card h3 { color: #ff6400; font-size: 14px; }
+    .my-rank-card p { color: #fff; font-size: 24px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>💪 GymPro</h1>
+    <div class="user">
+      <img id="user-photo" src="https://www.google.com/favicon.ico" />
+      <span id="user-name">Member</span>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <a href="/member/dashboard.html">🏠 Home</a>
+    <a href="/member/workout.html">💪 Workouts</a>
+    <a href="/member/progress.html">📊 Progress</a>
+    <a href="/member/leaderboard.html" class="active">🏆 Leaderboard</a>
+    <a href="/member/profile.html">👤 Profile</a>
+  </div>
+
+  <div class="main">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('points', this)">⭐ Points</button>
+      <button class="tab" onclick="switchTab('attendance', this)">✅ Attendance</button>
+      <button class="tab" onclick="switchTab('workouts', this)">💪 Workouts</button>
+    </div>
+
+    <div id="my-rank-card" class="my-rank-card">
+      <div><h3>Your Rank</h3><p id="my-rank">#-</p></div>
+      <div><h3>Your Points</h3><p id="my-points">0</p></div>
+      <div><h3>Your Level</h3><p id="my-level">Beginner</p></div>
+    </div>
+
+    <div class="top3" id="top3"></div>
+
+    <div class="section">
+      <h2 id="board-title">⭐ Points Leaderboard</h2>
+      <table>
+        <thead id="board-head"></thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoCdxpEwlCwvTfK1bmkPBp3pjM4ZJzWWk",
+      authDomain: "gym-management-d24d3.firebaseapp.com",
+      databaseURL: "https://gym-management-d24d3-default-rtdb.firebaseio.com",
+      projectId: "gym-management-d24d3",
+      storageBucket: "gym-management-d24d3.firebasestorage.app",
+      messagingSenderId: "337457559556",
+      appId: "1:337457559556:web:81992405b44fe9a7245d51"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const member = JSON.parse(localStorage.getItem('gymMember'));
+    if (!member) window.location.href = '/member/login.html';
+
+    document.getElementById('user-name').textContent = member.googleName || member.name;
+    if (member.googlePhoto) document.getElementById('user-photo').src = member.googlePhoto;
+
+    function getLevel(pts) {
+      if (pts >= 1000) return 'Legend';
+      if (pts >= 500) return 'Champion';
+      if (pts >= 200) return 'Warrior';
+      return 'Beginner';
+    }
+
+    let allMembers = [], pointsMap = {}, attendanceMap = {}, workoutsMap = {};
+
+    onValue(ref(db, 'members'), (snap) => {
+      allMembers = [];
+      if (snap.exists()) snap.forEach(c => allMembers.push({ id: c.key, ...c.val() }));
+    });
+
+    onValue(ref(db, 'points'), (snap) => {
+      pointsMap = {};
+      if (snap.exists()) snap.forEach(c => {
+        const p = c.val();
+        pointsMap[p.memberId] = (pointsMap[p.memberId] || 0) + p.points;
+      });
+      loadBoard('points');
+    });
+
+    onValue(ref(db, 'attendance'), (snap) => {
+      attendanceMap = {};
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      if (snap.exists()) snap.forEach(c => {
+        const a = c.val();
+        if (a.date && a.date.startsWith(currentMonth)) {
+          attendanceMap[a.memberId] = (attendanceMap[a.memberId] || 0) + 1;
+        }
+      });
+    });
+
+    onValue(ref(db, 'workouts'), (snap) => {
+      workoutsMap = {};
+      if (snap.exists()) snap.forEach(c => {
+        const w = c.val();
+        workoutsMap[w.memberId] = (workoutsMap[w.memberId] || 0) + 1;
+      });
+    });
+
+    function loadBoard(type) {
+      let data = allMembers.map(m => ({
+        id: m.id, name: m.name,
+        value: type === 'points' ? (pointsMap[m.id] || 0) : type === 'attendance' ? (attendanceMap[m.id] || 0) : (workoutsMap[m.id] || 0),
+        points: pointsMap[m.id] || 0
+      })).sort((a, b) => b.value - a.value);
+
+      const myRank = data.findIndex(d => d.id === member.id) + 1;
+      const myData = data.find(d => d.id === member.id);
+
+      document.getElementById('my-rank').textContent = `#${myRank}`;
+      document.getElementById('my-points').textContent = myData ? myData.value : 0;
+      document.getElementById('my-level').textContent = getLevel(myData ? myData.points : 0);
+
+      // Top 3
+      const medals = ['🥇', '🥈', '🥉'];
+      const classes = ['first', 'second', 'third'];
+      const top3Order = [1, 0, 2];
+      const top3 = document.getElementById('top3');
+      top3.innerHTML = top3Order.map(i => {
+        const m = data[i];
+        if (!m) return '';
+        return `<div class="top3-card ${classes[top3Order.indexOf(i)]} ${m.id === member.id ? 'me' : ''}">
+          <div class="medal">${medals[top3Order.indexOf(i)]}</div>
+          <div class="name">${m.name}</div>
+          <div class="pts">${m.value} ${type === 'points' ? 'pts' : type === 'attendance' ? 'days' : 'workouts'}</div>
+        </div>`;
+      }).join('');
+
+      // Table
+      const valueLabel = type === 'points' ? 'Points' : type === 'attendance' ? 'Days This Month' : 'Total Workouts';
+      document.getElementById('board-head').innerHTML = `<tr><th>Rank</th><th>Member</th><th>Level</th><th>${valueLabel}</th></tr>`;
+      document.getElementById('board-body').innerHTML = data.map((d, i) => `
+        <tr class="${d.id === member.id ? 'me' : ''}">
+          <td class="rank ${i < 3 ? `rank-${i+1}` : ''}">${i < 3 ? medals[i] : `#${i+1}`}</td>
+          <td>${d.name} ${d.id === member.id ? '(You)' : ''}</td>
+          <td><span class="level-badge level-${getLevel(d.points)}">${getLevel(d.points)}</span></td>
+          <td>${d.value}</td>
+        </tr>
+      `).join('');
+    }
+
+    window.switchTab = function(type, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const titles = { points: '⭐ Points Leaderboard', attendance: '✅ Attendance Leaderboard', workouts: '💪 Workout Leaderboard' };
+      document.getElementById('board-title').textContent = titles[type];
+      loadBoard(type);
+    }
+
+    window.logout = async function() {
+      localStorage.removeItem('gymMember');
+      await signOut(auth);
+      window.location.href = '/member/login.html';
+    }
+  </script>
+</body>
+</html>

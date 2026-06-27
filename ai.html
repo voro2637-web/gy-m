@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymPro - AI Tools</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background: #0f0f0f; color: #fff; display: flex; }
+    .sidebar { width: 250px; background: #1a1a1a; height: 100vh; padding: 30px 20px; position: fixed; }
+    .sidebar h2 { color: #ff6400; font-size: 22px; margin-bottom: 40px; text-align: center; }
+    .sidebar a { display: block; color: #ccc; text-decoration: none; padding: 12px 16px; border-radius: 8px; margin-bottom: 8px; font-size: 15px; }
+    .sidebar a:hover, .sidebar a.active { background: #ff6400; color: white; }
+    .main { margin-left: 250px; padding: 30px; width: 100%; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .topbar h1 { font-size: 24px; }
+    .btn-logout { background: #333; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+    .btn-logout:hover { background: #ff6400; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 10px; margin-bottom: 30px; }
+    .tab { padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: bold; border: 2px solid #333; color: #888; background: none; }
+    .tab.active { background: #ff6400; color: #fff; border-color: #ff6400; }
+
+    /* AI Tool Box */
+    .tool-box { background: #1a1a1a; border-radius: 12px; padding: 28px; display: none; }
+    .tool-box.active { display: block; }
+    .tool-box h2 { color: #ff6400; margin-bottom: 6px; }
+    .tool-box p { color: #888; font-size: 14px; margin-bottom: 24px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .form-group { margin-bottom: 16px; }
+    label { color: #ccc; display: block; margin-bottom: 6px; font-size: 14px; }
+    input, select { width: 100%; padding: 10px 14px; background: #2a2a2a; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
+    input:focus, select:focus { border-color: #ff6400; }
+
+    .btn-generate { background: #ff6400; color: #fff; border: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+    .btn-generate:hover { background: #e05500; }
+    .btn-generate:disabled { background: #555; cursor: not-allowed; }
+
+    /* Result Box */
+    .result-box { margin-top: 24px; background: #0f0f0f; border: 1px solid #333; border-radius: 12px; padding: 24px; display: none; }
+    .result-box h3 { color: #ff6400; margin-bottom: 16px; }
+    .result-content { color: #ccc; font-size: 14px; line-height: 1.8; white-space: pre-wrap; }
+    .loading { color: #ff6400; font-size: 14px; margin-top: 16px; display: none; }
+
+    /* Chatbot */
+    .chat-box { height: 400px; overflow-y: auto; background: #0f0f0f; border: 1px solid #333; border-radius: 12px; padding: 20px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .chat-msg { max-width: 75%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
+    .chat-msg.user { background: #ff6400; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .chat-msg.bot { background: #2a2a2a; color: #ccc; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .chat-input-row { display: flex; gap: 10px; }
+    .chat-input { flex: 1; padding: 12px 16px; background: #2a2a2a; border: 1px solid #333; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
+    .chat-input:focus { border-color: #ff6400; }
+    .btn-send { background: #ff6400; color: #fff; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+  </style>
+</head>
+<body>
+
+  <div class="sidebar">
+    <h2>💪 GymPro</h2>
+    <a href="/admin/dashboard.html">🏠 Dashboard</a>
+    <a href="/admin/members.html">👥 Members</a>
+    <a href="/admin/attendance.html">✅ Attendance</a>
+    <a href="/admin/trainers.html">🏋️ Trainers</a>
+    <a href="/admin/plans.html">📋 Plans</a>
+    <a href="/admin/ai.html" class="active">🤖 AI Tools</a>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <h1>🤖 AI Tools</h1>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <span id="user-name" style="color:#ff6400; font-weight:bold;"></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('diet')">🥗 Diet Planner</button>
+      <button class="tab" onclick="switchTab('workout')">💪 Workout Plan</button>
+      <button class="tab" onclick="switchTab('chatbot')">💬 AI Chatbot</button>
+    </div>
+
+    <!-- Diet Planner -->
+    <div class="tool-box active" id="tab-diet">
+      <h2>🥗 AI Diet Planner</h2>
+      <p>Generate a personalized 7-day diet plan for a member based on their goals</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Member Name</label>
+          <input type="text" id="diet-name" placeholder="Enter member name" />
+        </div>
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" id="diet-age" placeholder="e.g. 25" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Weight (kg)</label>
+          <input type="number" id="diet-weight" placeholder="e.g. 70" />
+        </div>
+        <div class="form-group">
+          <label>Height (cm)</label>
+          <input type="number" id="diet-height" placeholder="e.g. 175" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Goal</label>
+          <select id="diet-goal">
+            <option value="lose weight">Lose Weight</option>
+            <option value="gain muscle">Gain Muscle</option>
+            <option value="maintain fitness">Maintain Fitness</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Food Preference</label>
+          <select id="diet-food">
+            <option value="vegetarian">Vegetarian</option>
+            <option value="non-vegetarian">Non-Vegetarian</option>
+            <option value="vegan">Vegan</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-generate" onclick="generateDiet()" id="btn-diet">✨ Generate Diet Plan</button>
+      <div class="loading" id="loading-diet">⏳ Generating diet plan...</div>
+      <div class="result-box" id="result-diet">
+        <h3>📋 7-Day Diet Plan</h3>
+        <div class="result-content" id="diet-content"></div>
+      </div>
+    </div>
+
+    <!-- Workout Planner -->
+    <div class="tool-box" id="tab-workout">
+      <h2>💪 AI Workout Plan Generator</h2>
+      <p>Generate a personalized weekly workout plan for a member</p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Member Name</label>
+          <input type="text" id="workout-name" placeholder="Enter member name" />
+        </div>
+        <div class="form-group">
+          <label>Fitness Level</label>
+          <select id="workout-level">
+            <option value="beginner">Beginner</option>
+            <option value="intermediate">Intermediate</option>
+            <option value="advanced">Advanced</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Goal</label>
+          <select id="workout-goal">
+            <option value="lose weight">Lose Weight</option>
+            <option value="build muscle">Build Muscle</option>
+            <option value="increase stamina">Increase Stamina</option>
+            <option value="general fitness">General Fitness</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Days per Week</label>
+          <select id="workout-days">
+            <option value="3">3 Days</option>
+            <option value="4">4 Days</option>
+            <option value="5">5 Days</option>
+            <option value="6">6 Days</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-generate" onclick="generateWorkout()" id="btn-workout">✨ Generate Workout Plan</button>
+      <div class="loading" id="loading-workout">⏳ Generating workout plan...</div>
+      <div class="result-box" id="result-workout">
+        <h3>🏋️ Weekly Workout Plan</h3>
+        <div class="result-content" id="workout-content"></div>
+      </div>
+    </div>
+
+    <!-- Chatbot -->
+    <div class="tool-box" id="tab-chatbot">
+      <h2>💬 AI Gym Assistant</h2>
+      <p>Ask anything about fitness, nutrition, gym management and more!</p>
+      <div class="chat-box" id="chat-box">
+        <div class="chat-msg bot">👋 Hi! I am your GymPro AI Assistant. Ask me anything about fitness, diet, workouts, or gym management!</div>
+      </div>
+      <div class="chat-input-row">
+        <input class="chat-input" type="text" id="chat-input" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="btn-send" onclick="sendChat()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoCdxpEwlCwvTfK1bmkPBp3pjM4ZJzWWk",
+      authDomain: "gym-management-d24d3.firebaseapp.com",
+      databaseURL: "https://gym-management-d24d3-default-rtdb.firebaseio.com",
+      projectId: "gym-management-d24d3",
+      storageBucket: "gym-management-d24d3.firebasestorage.app",
+      messagingSenderId: "337457559556",
+      appId: "1:337457559556:web:81992405b44fe9a7245d51"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById('user-name').textContent = user.displayName || user.email;
+      } else {
+        window.location.href = '/login.html';
+      }
+    });
+
+    window.logout = async function() {
+      await signOut(auth);
+      window.location.href = '/login.html';
+    }
+
+    // Switch Tabs
+    window.switchTab = function(tab) {
+      document.querySelectorAll('.tool-box').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    // Call Groq API
+    async function callGroq(prompt) {
+      const response = await fetch('/api/groq', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt })
+      });
+      const data = await response.json();
+      return data.result;
+    }
+
+    // Generate Diet Plan
+    window.generateDiet = async function() {
+      const name = document.getElementById('diet-name').value.trim();
+      const age = document.getElementById('diet-age').value;
+      const weight = document.getElementById('diet-weight').value;
+      const height = document.getElementById('diet-height').value;
+      const goal = document.getElementById('diet-goal').value;
+      const food = document.getElementById('diet-food').value;
+
+      if (!name || !age || !weight || !height) {
+        alert('Please fill all fields!');
+        return;
+      }
+
+      document.getElementById('btn-diet').disabled = true;
+      document.getElementById('loading-diet').style.display = 'block';
+      document.getElementById('result-diet').style.display = 'none';
+
+      const prompt = `Create a detailed 7-day ${food} diet plan for ${name}.
+Age: ${age} years, Weight: ${weight}kg, Height: ${height}cm
+Goal: ${goal}
+Include breakfast, lunch, dinner and snacks for each day.
+Also include daily calorie count and key nutrients.
+Format it clearly day by day.`;
+
+      const result = await callGroq(prompt);
+
+      document.getElementById('diet-content').textContent = result;
+      document.getElementById('result-diet').style.display = 'block';
+      document.getElementById('loading-diet').style.display = 'none';
+      document.getElementById('btn-diet').disabled = false;
+    }
+
+    // Generate Workout Plan
+    window.generateWorkout = async function() {
+      const name = document.getElementById('workout-name').value.trim();
+      const level = document.getElementById('workout-level').value;
+      const goal = document.getElementById('workout-goal').value;
+      const days = document.getElementById('workout-days').value;
+
+      if (!name) {
+        alert('Please enter member name!');
+        return;
+      }
+
+      document.getElementById('btn-workout').disabled = true;
+      document.getElementById('loading-workout').style.display = 'block';
+      document.getElementById('result-workout').style.display = 'none';
+
+      const prompt = `Create a detailed ${days}-day per week workout plan for ${name}.
+Fitness Level: ${level}
+Goal: ${goal}
+Include exercises, sets, reps, and rest time for each day.
+Also include warm-up and cool-down routines.
+Format it clearly day by day.`;
+
+      const result = await callGroq(prompt);
+
+      document.getElementById('workout-content').textContent = result;
+      document.getElementById('result-workout').style.display = 'block';
+      document.getElementById('loading-workout').style.display = 'none';
+      document.getElementById('btn-workout').disabled = false;
+    }
+
+    // Chatbot
+    let chatHistory = [];
+
+    window.sendChat = async function() {
+      const input = document.getElementById('chat-input');
+      const message = input.value.trim();
+      if (!message) return;
+
+      input.value = '';
+      const chatBox = document.getElementById('chat-box');
+
+      // Add user message
+      chatBox.innerHTML += `<div class="chat-msg user">${message}</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      // Add loading
+      chatBox.innerHTML += `<div class="chat-msg bot" id="typing">⏳ Thinking...</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      chatHistory.push({ role: 'user', content: message });
+
+      const prompt = `You are a helpful gym management AI assistant for GymPro.
+You help with fitness advice, diet tips, workout plans, and gym management questions.
+Keep responses concise and friendly.
+Previous conversation: ${JSON.stringify(chatHistory.slice(-4))}
+User: ${message}`;
+
+      const result = await callGroq(prompt);
+
+      document.getElementById('typing').remove();
+      chatBox.innerHTML += `<div class="chat-msg bot">${result}</div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      chatHistory.push({ role: 'assistant', content: result });
+    }
+  </script>
+
+</body>
+</html>

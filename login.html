@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GymPro - Member Login</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background: #0f0f0f; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .box { background: #1a1a1a; padding: 40px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 0 30px rgba(255,100,0,0.2); }
+    h1 { color: #ff6400; text-align: center; margin-bottom: 8px; font-size: 28px; }
+    .sub { color: #888; text-align: center; margin-bottom: 30px; font-size: 14px; }
+    .btn-google { width: 100%; padding: 13px; background: #fff; color: #333; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+    .btn-google:hover { background: #f0f0f0; }
+    .error { color: #f44336; text-align: center; margin-top: 15px; font-size: 14px; display: none; }
+    .signup-link { text-align: center; margin-top: 20px; color: #888; font-size: 14px; }
+    .signup-link a { color: #ff6400; text-decoration: none; font-weight: bold; }
+    .loading { text-align: center; color: #ff6400; margin-top: 15px; font-size: 14px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>💪 GymPro</h1>
+    <p class="sub">Member Login</p>
+
+    <button class="btn-google" onclick="googleLogin()">
+      <img src="https://www.google.com/favicon.ico" width="20" />
+      Continue with Google
+    </button>
+
+    <p class="loading" id="loading">⏳ Logging in...</p>
+    <p class="error" id="error-msg"></p>
+
+    <div class="signup-link">
+      New member? <a href="/checkin.html">Sign up here</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoCdxpEwlCwvTfK1bmkPBp3pjM4ZJzWWk",
+      authDomain: "gym-management-d24d3.firebaseapp.com",
+      databaseURL: "https://gym-management-d24d3-default-rtdb.firebaseio.com",
+      projectId: "gym-management-d24d3",
+      storageBucket: "gym-management-d24d3.firebasestorage.app",
+      messagingSenderId: "337457559556",
+      appId: "1:337457559556:web:81992405b44fe9a7245d51"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+    const provider = new GoogleAuthProvider();
+
+    window.googleLogin = async function() {
+      const errorMsg = document.getElementById('error-msg');
+      const loading = document.getElementById('loading');
+      errorMsg.style.display = 'none';
+      loading.style.display = 'block';
+
+      try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        onValue(ref(db, 'members'), (snapshot) => {
+          let found = null;
+          snapshot.forEach((child) => {
+            if (child.val().email === user.email) {
+              found = { id: child.key, ...child.val() };
+            }
+          });
+
+          if (!found) {
+            loading.style.display = 'none';
+            errorMsg.style.display = 'block';
+            errorMsg.textContent = 'No member found! Please sign up first by scanning QR code at gym.';
+            return;
+          }
+
+          update(ref(db, 'members/' + found.id), {
+            googleName: user.displayName,
+            googlePhoto: user.photoURL
+          });
+
+          localStorage.setItem('gymMember', JSON.stringify({
+            ...found,
+            googleName: user.displayName,
+            googlePhoto: user.photoURL
+          }));
+
+          window.location.href = '/member/dashboard.html';
+        }, { onlyOnce: true });
+
+      } catch (error) {
+        loading.style.display = 'none';
+        errorMsg.style.display = 'block';
+        errorMsg.textContent = 'Google login failed. Try again!';
+      }
+    }
+  </script>
+</body>
+</html>
